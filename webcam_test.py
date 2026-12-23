@@ -69,12 +69,13 @@ IGNORE_THEFT_OBJECTS = {
     "toilet", "laptop", "tv", "oven", "toaster", "hair drier"
 }
 
+# ── Zone file path (defined early so model-load block can read it) ────
+ZONE_FILE = os.path.join(BASE_DIR, "restricted_zone.txt")
+
 # ── Load models ───────────────────────────────────────────────────────
 print("Loading AI models (first run ~30s)...")
-# yolo11m = medium model — far more accurate than nano for people + weapons
 detector   = ThreatDetector(model_path="camard_best.pt", confidence=0.30)
 tracker    = ObjectTracker()
-# Pose runs every 4th frame to stay light on memory
 pose       = PoseAnalyzer()
 classifier = ThreatClassifier(camera_id="webcam", loitering_seconds=20)
 assessor   = RiskAssessor()
@@ -118,7 +119,6 @@ cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 print("Webcam open! Press Q in the window to quit.\n")
 
 # ── Restricted zone setup ─────────────────────────────────────────────
-ZONE_FILE = os.path.join(BASE_DIR, "restricted_zone.txt")
 _zone_points  = []   # points being drawn
 _zone_polygon = []   # confirmed polygon [(x,y), ...]
 _drawing_zone = False
