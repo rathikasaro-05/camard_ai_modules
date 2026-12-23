@@ -1,12 +1,16 @@
 """
 webcam_test.py - CAMARD AI Live Webcam
-Upgrades:
-  - yolo11m.pt (medium model, much more accurate)
-  - Person count uses unique track IDs (accurate count)
-  - RED banner only for: weapon, fighting, falling
-  - ORANGE banner for: loitering, theft, unauthorized_access
-  - Screenshot every 10 seconds per incident type
-  - Incident log: incident_log/incident_log.csv
+All 6 detections active:
+  - weapon_presence  (YOLO)
+  - fighting         (MediaPipe pose - wrist speed + raised arms)
+  - falling          (MediaPipe pose - spine angle)
+  - loitering        (Deep SORT dwell time)
+  - theft            (object disappearance)
+  - unauthorized_access (virtual polygon zones)
+RED banner  : weapon / fighting / falling
+ORANGE banner: loitering / theft / unauthorized_access
+Screenshot every 10 seconds per incident type.
+Incident log: incident_log/incident_log.csv
 Press Q to quit.
 """
 import sys, os, csv, time
@@ -15,6 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cv2
 from ai_modules.detector import ThreatDetector
 from ai_modules.tracker import ObjectTracker
+from ai_modules.pose_analyzer import PoseAnalyzer
 from ai_modules.threat_classifier import ThreatClassifier
 from ai_modules.risk_assessor import RiskAssessor
 from ai_modules.llm_summarizer import LLMSummarizer
@@ -63,6 +68,8 @@ print("Loading AI models (first run ~30s)...")
 # yolo11m = medium model — far more accurate than nano for people + weapons
 detector   = ThreatDetector(model_path="yolo11m.pt", confidence=0.35)
 tracker    = ObjectTracker()
+# Pose runs every 6th frame to stay light on memory
+pose       = PoseAnalyzer()
 classifier = ThreatClassifier(camera_id="webcam", loitering_seconds=20)
 assessor   = RiskAssessor()
 summarizer = LLMSummarizer(use_llm=False)
@@ -112,7 +119,11 @@ _active_track_ids: set = set()
 detections = []
 risks      = []
 summaries  = []
+poses      = []
 frame_idx  = 0
+
+# Pose runs every 6th frame (heavy — keep interval high to save memory)
+POSE_INTERVAL = 6
 
 while True:
     ret, raw = cap.read()
@@ -127,10 +138,20 @@ while True:
     if frame_idx % 2 == 0:
         detections = detector.detect(frame)
         detections = tracker.update(frame, detections)
-        h, w       = frame.shape[:2]
-        incidents  = classifier.classify(detections, [], (h, w))
-        risks      = assessor.assess(incidents)
-        summaries  = summarizer.summarize_batch(risks)
+
+        # Pose analysis every 6th frame (lighter on memory)
+        persons = detector.get_persons(detections)
+        if frame_idx % POSE_INTERVAL == 0 and persons:
+            poses = pose.analyze(frame, persons)
+        elif frame_idx % POSE_INTERVAL != 0:
+            pass   # keep last poses
+        else:
+            poses = []
+
+        h, w      = frame.shape[:2]
+        incidents = classifier.classify(detections, poses, (h, w))
+        risks     = assessor.assess(incidents)
+        summaries = summarizer.summarize_batch(risks)
 
         # Accurate person count — unique confirmed track IDs only
         _active_track_ids = {
@@ -158,10 +179,25 @@ while True:
             # Green box, track ID, confidence
             tid   = f" ID:{det.track_id}" if det.track_id is not None else ""
             label = f"Person{tid} {det.confidence:.0%}"
-            cv2.rectangle(display, (x1, y1), (x2, y2), (0, 220, 0), 2)
-            cv2.rectangle(display, (x1, max(0, y1-22)), (x1+150, y1), (0,220,0), -1)
+
+            # Check if this person has a pose flag
+            box_color = (0, 220, 0)   # default green
+            pose_tag  = ""
+            for pl in poses:
+                if pl.track_id == det.track_id:
+                    if pl.is_fallen:
+                        box_color = (0, 0, 255)   # red if fallen
+                        pose_tag  = " [FALLEN]"
+                    elif pl.is_fighting_pose:
+                        box_color = (0, 100, 255)  # orange-red if fighting
+                        pose_tag  = " [FIGHTING]"
+                    break
+
+            label += pose_tag
+            cv2.rectangle(display, (x1, y1), (x2, y2), box_color, 2)
+            cv2.rectangle(display, (x1, max(0, y1-22)), (x1+180, y1), box_color, -1)
             cv2.putText(display, label, (x1+3, y1-5),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0,0,0), 1)
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.48, (0,0,0), 1)
         else:
             # Blue box for other detected objects
             cv2.rectangle(display, (x1, y1), (x2, y2), (200, 140, 0), 1)
@@ -171,9 +207,11 @@ while True:
     # ── Top status bar ────────────────────────────────────────────────
     person_count = len(_active_track_ids)
     weapon_count = sum(1 for d in detections if d.is_weapon)
+    pose_count   = len(poses)
     cv2.rectangle(display, (0, 0), (640, 28), (20, 20, 20), -1)
-    status = (f"CAMARD AI  |  Persons: {person_count}"
-              f"  Weapons: {weapon_count}  Frame: {frame_idx}")
+    status = (f"CAMARD AI  |  Persons:{person_count}"
+              f"  Weapons:{weapon_count}"
+              f"  Pose:{pose_count}  Frame:{frame_idx}")
     cv2.putText(display, status, (6, 19),
                 cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 255, 255), 1)
 
