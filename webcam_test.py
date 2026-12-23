@@ -1,17 +1,18 @@
 """
 webcam_test.py - CAMARD AI Live Webcam
-- Bounding boxes always visible (green=person, red=weapon)
-- Alert banner stays on screen for 5 seconds
-- Screenshot every 10 seconds when any incident is active
-- Incident log saved to incident_log/incident_log.csv
-- Theft only fires for truly suspicious objects (not everyday items)
-Press Q in the window to quit.
+Upgrades:
+  - yolo11m.pt (medium model, much more accurate)
+  - Person count uses unique track IDs (accurate count)
+  - RED banner only for: weapon, fighting, falling
+  - ORANGE banner for: loitering, theft, unauthorized_access
+  - Screenshot every 10 seconds per incident type
+  - Incident log: incident_log/incident_log.csv
+Press Q to quit.
 """
 import sys, os, csv, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import cv2
-import numpy as np
 from ai_modules.detector import ThreatDetector
 from ai_modules.tracker import ObjectTracker
 from ai_modules.threat_classifier import ThreatClassifier
@@ -26,7 +27,7 @@ LOG_FILE       = os.path.join(LOG_DIR, "incident_log.csv")
 os.makedirs(SCREENSHOT_DIR, exist_ok=True)
 os.makedirs(LOG_DIR, exist_ok=True)
 
-# ── Incident log CSV ──────────────────────────────────────────────────
+# ── Incident log ──────────────────────────────────────────────────────
 LOG_HEADERS = [
     "timestamp", "camera_id", "incident_type", "severity",
     "risk_score", "confidence", "person_track_id",
@@ -40,38 +41,45 @@ def write_log(row):
     with open(LOG_FILE, "a", newline="") as f:
         csv.writer(f).writerow([row.get(h, "") for h in LOG_HEADERS])
 
+# ── Banner color: RED for dangerous, ORANGE for others ───────────────
+RED_INCIDENTS    = {"weapon_presence", "fighting", "falling"}
+ORANGE_INCIDENTS = {"loitering", "theft", "unauthorized_access"}
+
+def banner_color(itype):
+    if itype in RED_INCIDENTS:
+        return (0, 0, 220)      # RED
+    return (0, 120, 220)        # ORANGE
+
+# ── Ignore common desk objects for theft (stops false positives) ──────
+IGNORE_THEFT_OBJECTS = {
+    "cell phone", "laptop", "keyboard", "mouse", "book",
+    "cup", "bottle", "toothbrush", "remote", "clock",
+    "tv", "monitor", "chair", "potted plant", "couch",
+    "dining table", "refrigerator", "microwave", "sink"
+}
+
 # ── Load models ───────────────────────────────────────────────────────
-print("Loading AI models (may take 20-30 seconds on first run)...")
-detector   = ThreatDetector(confidence=0.4)
+print("Loading AI models (first run ~30s)...")
+# yolo11m = medium model — far more accurate than nano for people + weapons
+detector   = ThreatDetector(model_path="yolo11m.pt", confidence=0.35)
 tracker    = ObjectTracker()
 classifier = ThreatClassifier(camera_id="webcam", loitering_seconds=20)
 assessor   = RiskAssessor()
 summarizer = LLMSummarizer(use_llm=False)
 print("Models loaded OK.")
 
-# ── Disable theft for common desk objects (false positives) ───────────
-# These appear on every desk so they should not trigger theft
-IGNORE_THEFT_OBJECTS = {
-    "cell phone", "laptop", "keyboard", "mouse", "book",
-    "cup", "bottle", "toothbrush", "remote", "clock",
-    "tv", "monitor", "chair", "potted plant"
-}
-
-# Patch the classifier's object inventory to ignore common items
+# Patch classifier to filter desk-object theft
 _orig_classify = classifier.classify
-
 def _patched_classify(detections, poses, frame_shape):
     incidents = _orig_classify(detections, poses, frame_shape)
-    # Remove theft incidents caused only by common desk objects
     filtered = []
     for inc in incidents:
         if inc.incident_type == "theft":
             missing = set(inc.details.get("missing_objects", []))
             if missing.issubset(IGNORE_THEFT_OBJECTS):
-                continue   # skip — only common items, not real theft
+                continue
         filtered.append(inc)
     return filtered
-
 classifier.classify = _patched_classify
 
 # ── Open webcam ───────────────────────────────────────────────────────
@@ -80,53 +88,55 @@ cap = cv2.VideoCapture(0)
 if not cap.isOpened():
     cap = cv2.VideoCapture(1)
 if not cap.isOpened():
-    print("ERROR: Cannot open webcam. Make sure it is connected.")
+    print("ERROR: Cannot open webcam.")
     sys.exit(1)
 
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-print("Webcam open! Window should appear. Press Q to quit.\n")
+print("Webcam open! Press Q in the window to quit.\n")
 
-# Force window to appear immediately
 cv2.namedWindow("CAMARD AI - Live", cv2.WINDOW_NORMAL)
-cv2.resizeWindow("CAMARD AI - Live", 800, 520)
+cv2.resizeWindow("CAMARD AI - Live", 800, 540)
 
 # ── State ─────────────────────────────────────────────────────────────
-_cooldown: dict = {}          # last alert time per incident type
-COOLDOWN_SECS   = 10          # seconds between same-type alerts
+_cooldown:        dict = {}   # last alert fire time per incident type
+_last_screenshot: dict = {}   # last screenshot time per incident type
+_banners:         list = []   # (text, color, expire_time)
 
-_banners: list  = []          # active on-screen banners: (text, color, expire)
-_last_screenshot_time: dict = {}  # last screenshot time per incident type
-SCREENSHOT_INTERVAL = 10      # save screenshot every 10 seconds per type
+COOLDOWN_SECS       = 10
+SCREENSHOT_INTERVAL = 10   # screenshot every 10s while incident is active
 
-frame_idx = 0
+# Track ID set for accurate person count
+_active_track_ids: set = set()
+
+detections = []
+risks      = []
+summaries  = []
+frame_idx  = 0
 
 while True:
     ret, raw = cap.read()
     if not ret:
-        # Try to reconnect
-        time.sleep(0.1)
+        time.sleep(0.05)
         continue
 
-    frame = cv2.resize(raw, (640, 480))
+    frame     = cv2.resize(raw, (640, 480))
     frame_idx += 1
 
-    # ── Detect every 2nd frame ────────────────────────────────────────
+    # ── Run AI every 2nd frame ────────────────────────────────────────
     if frame_idx % 2 == 0:
         detections = detector.detect(frame)
         detections = tracker.update(frame, detections)
-        h, w = frame.shape[:2]
+        h, w       = frame.shape[:2]
         incidents  = classifier.classify(detections, [], (h, w))
         risks      = assessor.assess(incidents)
         summaries  = summarizer.summarize_batch(risks)
-    else:
-        # Keep last detections on odd frames
-        try:
-            detections
-        except NameError:
-            detections = []
-            risks      = []
-            summaries  = []
+
+        # Accurate person count — unique confirmed track IDs only
+        _active_track_ids = {
+            d.track_id for d in detections
+            if d.is_person and d.track_id is not None
+        }
 
     # ── Draw bounding boxes ───────────────────────────────────────────
     display = frame.copy()
@@ -137,29 +147,35 @@ while True:
         x2, y2 = min(639, x2), min(479, y2)
 
         if det.is_weapon:
+            # Thick RED box + warning tag
             cv2.rectangle(display, (x1, y1), (x2, y2), (0, 0, 255), 4)
-            tag = f"WEAPON:{det.class_name.upper()}"
-            cv2.rectangle(display, (x1, max(0, y1-28)), (x1+280, y1), (0,0,255), -1)
-            cv2.putText(display, tag, (x1+3, y1-7),
+            tag = f"!! WEAPON: {det.class_name.upper()} {det.confidence:.0%}"
+            cv2.rectangle(display, (x1, max(0, y1-30)), (x1+300, y1), (0,0,255), -1)
+            cv2.putText(display, tag, (x1+3, y1-8),
                         cv2.FONT_HERSHEY_DUPLEX, 0.6, (255,255,255), 2)
+
         elif det.is_person:
+            # Green box, track ID, confidence
+            tid   = f" ID:{det.track_id}" if det.track_id is not None else ""
+            label = f"Person{tid} {det.confidence:.0%}"
             cv2.rectangle(display, (x1, y1), (x2, y2), (0, 220, 0), 2)
-            tid   = f" ID:{det.track_id}" if det.track_id else ""
-            label = f"Person{tid}"
-            cv2.rectangle(display, (x1, max(0, y1-22)), (x1+120, y1), (0,220,0), -1)
-            cv2.putText(display, label, (x1+3, y1-6),
+            cv2.rectangle(display, (x1, max(0, y1-22)), (x1+150, y1), (0,220,0), -1)
+            cv2.putText(display, label, (x1+3, y1-5),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0,0,0), 1)
         else:
+            # Blue box for other detected objects
             cv2.rectangle(display, (x1, y1), (x2, y2), (200, 140, 0), 1)
             cv2.putText(display, det.class_name, (x1, max(10, y1-4)),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.4, (200,140,0), 1)
 
     # ── Top status bar ────────────────────────────────────────────────
-    persons = sum(1 for d in detections if d.is_person)
-    weapons = sum(1 for d in detections if d.is_weapon)
+    person_count = len(_active_track_ids)
+    weapon_count = sum(1 for d in detections if d.is_weapon)
     cv2.rectangle(display, (0, 0), (640, 28), (20, 20, 20), -1)
-    cv2.putText(display, f"CAMARD AI  |  Persons:{persons}  Weapons:{weapons}  Frame:{frame_idx}",
-                (6, 19), cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 255, 255), 1)
+    status = (f"CAMARD AI  |  Persons: {person_count}"
+              f"  Weapons: {weapon_count}  Frame: {frame_idx}")
+    cv2.putText(display, status, (6, 19),
+                cv2.FONT_HERSHEY_SIMPLEX, 0.52, (0, 255, 255), 1)
 
     # ── Handle incidents ──────────────────────────────────────────────
     now = time.time()
@@ -168,30 +184,28 @@ while True:
         severity = rr.severity
         inc      = rr.incident
 
-        # Cooldown check
+        # Cooldown
         if now - _cooldown.get(itype, 0) < COOLDOWN_SECS:
             continue
         _cooldown[itype] = now
 
-        # Banner color
-        bcolor = (0, 0, 220) if severity in ("Critical", "High") else (0, 120, 220)
-        banner_text = f"  [{severity}]  {itype.replace('_',' ').upper()}"
-        _banners.append((banner_text, bcolor, now + 5))
+        # On-screen banner
+        color = banner_color(itype)
+        label = itype.replace("_", " ").upper()
+        _banners.append((f"  [{severity}]  {label}", color, now + 6))
 
-        # Console alert
+        # Console print
         print(f"[ALERT] {severity:<10} | {itype:<22} | {s['summary'][:85]}")
 
-        # Screenshot every 10 seconds per type
-        last_ss = _last_screenshot_time.get(itype, 0)
-        if now - last_ss >= SCREENSHOT_INTERVAL:
-            _last_screenshot_time[itype] = now
+        # Screenshot every 10 seconds
+        if now - _last_screenshot.get(itype, 0) >= SCREENSHOT_INTERVAL:
+            _last_screenshot[itype] = now
             ts    = time.strftime("%Y%m%d_%H%M%S")
             fname = f"{ts}_{itype}.jpg"
             spath = os.path.join(SCREENSHOT_DIR, fname)
             cv2.imwrite(spath, display)
             print(f"[SCREENSHOT] {spath}")
 
-            # Log to CSV
             tid_str    = ",".join(str(t) for t in inc.track_ids) if inc.track_ids else "unknown"
             weapon_str = inc.details.get("weapon_class", "")
             write_log({
@@ -208,20 +222,19 @@ while True:
             })
 
     # ── Draw alert banners at bottom ──────────────────────────────────
-    _banners[:] = [b for b in _banners if b[2] > now]  # remove expired
+    _banners[:] = [b for b in _banners if b[2] > now]
     for idx, (text, color, _) in enumerate(reversed(_banners)):
-        y_pos = 478 - idx * 36
-        cv2.rectangle(display, (0, y_pos - 26), (640, y_pos + 4), color, -1)
-        cv2.putText(display, text, (8, y_pos - 5),
+        y_base = 478 - idx * 36
+        cv2.rectangle(display, (0, y_base - 27), (640, y_base + 4), color, -1)
+        cv2.putText(display, text, (8, y_base - 5),
                     cv2.FONT_HERSHEY_DUPLEX, 0.68, (255, 255, 255), 2)
 
-    # ── Show frame — MUST run every loop ─────────────────────────────
+    # ── Show ──────────────────────────────────────────────────────────
     cv2.imshow("CAMARD AI - Live", display)
-    key = cv2.waitKey(1) & 0xFF
-    if key == ord('q'):
+    if cv2.waitKey(1) & 0xFF == ord('q'):
         break
 
 cap.release()
 cv2.destroyAllWindows()
-print(f"\nStopped. Log saved: {LOG_FILE}")
-print(f"Screenshots in:    {SCREENSHOT_DIR}")
+print(f"\nStopped. Log: {LOG_FILE}")
+print(f"Screenshots: {SCREENSHOT_DIR}")
