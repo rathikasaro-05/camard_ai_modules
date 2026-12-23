@@ -11,9 +11,16 @@ from typing import List, Optional
 
 
 # Class names considered weapons or dangerous objects
+# Includes all COCO classes that can be used as weapons in a surveillance context
 WEAPON_CLASS_NAMES = {
-    "knife", "gun", "pistol", "rifle", "weapon", "sword", "scissors"
+    "knife",          # COCO class 43
+    "scissors",       # COCO class 76
+    "baseball bat",   # COCO class 34 - commonly used as weapon
+    "gun", "pistol", "rifle", "weapon", "sword",  # non-COCO, for custom models
 }
+
+# Lower confidence threshold specifically for weapons (they are small objects)
+WEAPON_CONF_THRESHOLD = 0.25
 
 # COCO person class ID
 PERSON_CLASS_ID = 0
@@ -54,37 +61,50 @@ class ThreatDetector:
     def detect(self, frame: np.ndarray) -> List[Detection]:
         """
         Run YOLOv11 on a single BGR frame and return detections.
-
-        Args:
-            frame: BGR numpy array from OpenCV.
-
-        Returns:
-            List of Detection objects.
+        Uses a lower confidence threshold for weapons so small/held knives are caught.
         """
+        # Run once at normal confidence for persons/objects
         results = self.model(frame, conf=self.confidence, verbose=False)
+        # Run again at lower threshold to catch weapons
+        weapon_results = self.model(frame, conf=WEAPON_CONF_THRESHOLD, verbose=False)
+
         detections: List[Detection] = []
+        seen_boxes = set()   # avoid duplicates
 
-        for result in results:
-            boxes = result.boxes
-            if boxes is None:
-                continue
+        def _add(result_list):
+            for result in result_list:
+                boxes = result.boxes
+                if boxes is None:
+                    continue
+                for box in boxes:
+                    cls_id = int(box.cls[0])
+                    cls_name = self.class_names.get(cls_id, "unknown").lower()
+                    conf = float(box.conf[0])
+                    x1, y1, x2, y2 = box.xyxy[0].tolist()
+                    is_weapon = cls_name in WEAPON_CLASS_NAMES
 
-            for box in boxes:
-                cls_id = int(box.cls[0])
-                cls_name = self.class_names.get(cls_id, "unknown").lower()
-                conf = float(box.conf[0])
-                x1, y1, x2, y2 = box.xyxy[0].tolist()
+                    # For non-weapon detections, skip if below normal threshold
+                    if not is_weapon and conf < self.confidence:
+                        continue
 
-                det = Detection(
-                    class_id=cls_id,
-                    class_name=cls_name,
-                    confidence=conf,
-                    bbox=[x1, y1, x2, y2],
-                    is_person=(cls_id == PERSON_CLASS_ID),
-                    is_weapon=(cls_name in WEAPON_CLASS_NAMES),
-                )
-                detections.append(det)
+                    # Deduplicate by rounded box position
+                    key = (cls_id, round(x1, -1), round(y1, -1))
+                    if key in seen_boxes:
+                        continue
+                    seen_boxes.add(key)
 
+                    det = Detection(
+                        class_id=cls_id,
+                        class_name=cls_name,
+                        confidence=conf,
+                        bbox=[x1, y1, x2, y2],
+                        is_person=(cls_id == PERSON_CLASS_ID),
+                        is_weapon=is_weapon,
+                    )
+                    detections.append(det)
+
+        _add(results)
+        _add(weapon_results)
         return detections
 
     def get_persons(self, detections: List[Detection]) -> List[Detection]:
@@ -98,16 +118,28 @@ class ThreatDetector:
     def annotate_frame(self, frame: np.ndarray, detections: List[Detection]) -> np.ndarray:
         """
         Draw bounding boxes and labels on a copy of the frame.
+        Weapons get a thick red box + large warning text.
         """
         import cv2
         annotated = frame.copy()
         for det in detections:
             x1, y1, x2, y2 = [int(v) for v in det.bbox]
-            color = (0, 0, 255) if det.is_weapon else (0, 255, 0)
-            label = f"{det.class_name} {det.confidence:.2f}"
-            if det.track_id is not None:
-                label = f"ID:{det.track_id} {label}"
-            cv2.rectangle(annotated, (x1, y1), (x2, y2), color, 2)
-            cv2.putText(annotated, label, (x1, y1 - 8),
-                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
+
+            if det.is_weapon:
+                # Thick red box for weapons
+                color = (0, 0, 255)
+                cv2.rectangle(annotated, (x1, y1), (x2, y2), color, 4)
+                # Big warning banner above the box
+                warning = f"⚠ WEAPON: {det.class_name.upper()} {det.confidence:.0%}"
+                cv2.rectangle(annotated, (x1, y1 - 32), (x1 + 340, y1), color, -1)
+                cv2.putText(annotated, warning, (x1 + 4, y1 - 8),
+                            cv2.FONT_HERSHEY_DUPLEX, 0.7, (255, 255, 255), 2)
+            else:
+                color = (0, 255, 0) if det.is_person else (255, 200, 0)
+                label = f"{det.class_name} {det.confidence:.2f}"
+                if det.track_id is not None:
+                    label = f"ID:{det.track_id} {label}"
+                cv2.rectangle(annotated, (x1, y1), (x2, y2), color, 2)
+                cv2.putText(annotated, label, (x1, y1 - 8),
+                            cv2.FONT_HERSHEY_SIMPLEX, 0.5, color, 2)
         return annotated

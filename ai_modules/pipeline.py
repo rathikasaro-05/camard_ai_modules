@@ -50,6 +50,8 @@ class CamardPipeline:
         openai_api_key: Optional[str] = None,
         display: bool = False,
         skip_frames: int = 1,
+        save_screenshots: bool = True,
+        screenshot_dir: str = "screenshots",
     ):
         import os
         if openai_api_key:
@@ -57,6 +59,11 @@ class CamardPipeline:
 
         self.camera_id = camera_id
         self.display = display
+        self.save_screenshots = save_screenshots
+        self.screenshot_dir = screenshot_dir
+
+        if save_screenshots:
+            os.makedirs(screenshot_dir, exist_ok=True)
 
         self.video = VideoProcessor(
             source=camera_source,
@@ -88,9 +95,15 @@ class CamardPipeline:
                 result = self._process_frame(frame, meta)
 
                 if self.display:
-                    cv2.imshow(f"CAMARD AI – {self.camera_id}", result["annotated_frame"])
+                    cv2.imshow(f"CAMARD AI - {self.camera_id}", result["annotated_frame"])
                     if cv2.waitKey(1) & 0xFF == ord("q"):
                         break
+
+                # Print alert to console when incident detected
+                for s in result["summaries"]:
+                    print(f"[ALERT] {s['severity']} | {s['summary']}")
+                if result["screenshot_path"]:
+                    print(f"[SCREENSHOT] Saved: {result['screenshot_path']}")
 
                 yield result
 
@@ -145,6 +158,16 @@ class CamardPipeline:
         # 7. Annotate frame
         annotated = self.detector.annotate_frame(frame, detections)
 
+        # 8. Auto-screenshot when any incident is detected
+        screenshot_path = None
+        if self.save_screenshots and incidents:
+            import cv2, os
+            ts = time.strftime("%Y%m%d_%H%M%S")
+            types = "_".join({i.incident_type for i in incidents})
+            fname = f"{self.camera_id}_{ts}_{types}_frame{meta['frame_index']}.jpg"
+            screenshot_path = os.path.join(self.screenshot_dir, fname)
+            cv2.imwrite(screenshot_path, annotated)
+
         return {
             "frame_index": meta["frame_index"],
             "camera_id": meta["camera_id"],
@@ -156,4 +179,5 @@ class CamardPipeline:
             "risk_results": risk_results,
             "summaries": summaries,
             "annotated_frame": annotated,
+            "screenshot_path": screenshot_path,   # None if no incident
         }
