@@ -72,7 +72,7 @@ IGNORE_THEFT_OBJECTS = {
 # ── Load models ───────────────────────────────────────────────────────
 print("Loading AI models (first run ~30s)...")
 # yolo11m = medium model — far more accurate than nano for people + weapons
-detector   = ThreatDetector(model_path="yolo11m.pt", confidence=0.35)
+detector   = ThreatDetector(model_path="camard_best.pt", confidence=0.30)
 tracker    = ObjectTracker()
 # Pose runs every 6th frame to stay light on memory
 pose       = PoseAnalyzer()
