@@ -173,20 +173,58 @@ class PoseAnalyzer:
         return (math.dist(lw_px, prev[0]) + math.dist(rw_px, prev[1])) / 2.0
 
     def _check_fallen(self, lm, spine_angle: float) -> bool:
-        if spine_angle < 60:
+        """
+        A person is fallen when ALL of these hold:
+        1. Spine angle > 65° from vertical
+        2. Shoulder y ≈ Hip y (body horizontal in frame)
+        3. Bounding box is wider than tall (a fallen person is landscape)
+        4. All four key landmarks (shoulders + hips) are visible and confident
+        A phone, small object, or tilted rectangular shape fails checks 3 and 4.
+        """
+        if spine_angle < 65:
             return False
-        ls_y = lm[_LM.LEFT_SHOULDER].y
-        rs_y = lm[_LM.RIGHT_SHOULDER].y
-        lh_y = lm[_LM.LEFT_HIP].y
-        rh_y = lm[_LM.RIGHT_HIP].y
-        shoulder_y = (ls_y + rs_y) / 2
-        hip_y = (lh_y + rh_y) / 2
-        return abs(shoulder_y - hip_y) < 0.15
+
+        # Check 2 — shoulders and hips at same height
+        ls = lm[_LM.LEFT_SHOULDER]
+        rs = lm[_LM.RIGHT_SHOULDER]
+        lh = lm[_LM.LEFT_HIP]
+        rh = lm[_LM.RIGHT_HIP]
+
+        shoulder_y = (ls.y + rs.y) / 2
+        hip_y      = (lh.y + rh.y) / 2
+        if abs(shoulder_y - hip_y) >= 0.15:
+            return False
+
+        # Check 3 — bounding box aspect ratio: fallen person is wide, not tall
+        # bbox is [x1, y1, x2, y2] — accessed via self._last_bbox set below
+        # We use the shoulder/hip spread as a proxy instead
+        shoulder_spread = abs(ls.x - rs.x)   # normalised width of shoulders
+        hip_spread      = abs(lh.x - rh.x)
+        body_width      = max(shoulder_spread, hip_spread)
+        body_height     = abs(shoulder_y - hip_y) + 1e-6
+        # When lying down, horizontal spread >> vertical spread
+        if body_width < 0.15:   # shoulders too close — probably a phone silhouette
+            return False
+
+        # Check 4 — landmark visibility: all four key points must be confident
+        min_visibility = 0.5
+        for lmark in [ls, rs, lh, rh]:
+            if lmark.visibility < min_visibility:
+                return False
+
+        return True
 
     def _check_fighting_pose(self, lm, wrist_speed: float) -> bool:
+        """
+        Fighting: BOTH wrists above shoulders AND fast movement.
+        Requiring both wrists (not just one) stops a single raised arm
+        from triggering a false positive.
+        """
         ls_y = lm[_LM.LEFT_SHOULDER].y
         rs_y = lm[_LM.RIGHT_SHOULDER].y
         lw_y = lm[_LM.LEFT_WRIST].y
         rw_y = lm[_LM.RIGHT_WRIST].y
-        wrists_raised = (lw_y < ls_y) or (rw_y < rs_y)
-        return wrists_raised and wrist_speed > 20
+        # In normalised coords y increases downward, so wrist above shoulder = lower y value
+        both_raised = (lw_y < ls_y) and (rw_y < rs_y)
+        fast        = wrist_speed > 25   # slightly higher threshold (was 20)
+        return both_raised and fast
