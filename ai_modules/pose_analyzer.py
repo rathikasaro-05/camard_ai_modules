@@ -174,13 +174,26 @@ class PoseAnalyzer:
 
     def _check_fallen(self, lm, spine_angle: float) -> bool:
         """
-        A person is fallen when ALL of these hold:
-        1. Spine angle > 55° from vertical (relaxed from 65°)
-        2. Shoulder y ≈ Hip y (body horizontal in frame)
-        3. Shoulder spread > 0.10 (not a tiny object)
-        4. Key landmarks visible at 0.3+ confidence (relaxed from 0.5)
+        A person is fallen when:
+        - Spine angle > 50° AND shoulders/hips horizontal, OR
+        - Ankles are ABOVE hips in the frame (person is upside-down / on ground)
+        Visibility check is relaxed to 0.25.
         """
-        if spine_angle < 55:
+        if spine_angle < 50:
+            # Fallback: check if ankles are above hips (person on ground)
+            try:
+                lh_y  = lm[_LM.LEFT_HIP].y
+                rh_y  = lm[_LM.RIGHT_HIP].y
+                la_y  = lm[_LM.LEFT_ANKLE].y
+                ra_y  = lm[_LM.RIGHT_ANKLE].y
+                hip_y_avg   = (lh_y + rh_y) / 2
+                ankle_y_avg = (la_y + ra_y) / 2
+                # Normally ankles are BELOW hips (higher y value)
+                # If ankles y < hips y the person is horizontal/fallen
+                if ankle_y_avg < hip_y_avg - 0.1:
+                    return True
+            except Exception:
+                pass
             return False
 
         ls = lm[_LM.LEFT_SHOULDER]
@@ -191,18 +204,15 @@ class PoseAnalyzer:
         shoulder_y = (ls.y + rs.y) / 2
         hip_y      = (lh.y + rh.y) / 2
 
-        # Shoulders and hips at similar height (body horizontal)
-        if abs(shoulder_y - hip_y) >= 0.20:
+        if abs(shoulder_y - hip_y) >= 0.25:
             return False
 
-        # Shoulder spread — filters out tiny objects/phones
         shoulder_spread = abs(ls.x - rs.x)
-        if shoulder_spread < 0.10:
+        if shoulder_spread < 0.08:
             return False
 
-        # Landmark visibility — relaxed to 0.3
-        for lmark in [ls, rs, lh, rh]:
-            if lmark.visibility < 0.3:
+        for lmark in [ls, rs]:
+            if lmark.visibility < 0.25:
                 return False
 
         return True

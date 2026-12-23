@@ -108,8 +108,38 @@ cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 print("Webcam open! Press Q in the window to quit.\n")
 
+# ── Restricted zone setup ─────────────────────────────────────────────
+# Press Z in the webcam window to enter zone-drawing mode
+# Click 4 corners to define the restricted area, then press Enter to confirm
+# The zone is saved and used for unauthorized access detection
+
+ZONE_FILE = os.path.join(BASE_DIR, "restricted_zone.txt")
+_zone_points  = []   # points being drawn
+_zone_polygon = []   # confirmed polygon [(x,y), ...]
+_drawing_zone = False
+
+# Load saved zone if exists
+if os.path.exists(ZONE_FILE):
+    with open(ZONE_FILE) as f:
+        lines = f.readlines()
+    _zone_polygon = [tuple(map(int, l.strip().split(','))) for l in lines if l.strip()]
+    if _zone_polygon:
+        print(f"Loaded restricted zone: {len(_zone_polygon)} points")
+
+def save_zone(polygon):
+    with open(ZONE_FILE, 'w') as f:
+        for x, y in polygon:
+            f.write(f"{x},{y}\n")
+
+def mouse_callback(event, x, y, flags, param):
+    global _zone_points, _zone_polygon, _drawing_zone
+    if _drawing_zone and event == cv2.EVENT_LBUTTONDOWN:
+        _zone_points.append((x, y))
+        print(f"Zone point {len(_zone_points)}: ({x}, {y})")
+
 cv2.namedWindow("CAMARD AI - Live", cv2.WINDOW_NORMAL)
 cv2.resizeWindow("CAMARD AI - Live", 800, 540)
+cv2.setMouseCallback("CAMARD AI - Live", mouse_callback)
 
 # ── State ─────────────────────────────────────────────────────────────
 _cooldown:        dict = {}   # last alert fire time per incident type
@@ -144,6 +174,10 @@ while True:
     if frame_idx % 2 == 0:
         detections = detector.detect(frame)
         detections = tracker.update(frame, detections)
+
+        # Update restricted zone in classifier
+        if _zone_polygon:
+            classifier.restricted_zones = [{"name": "restricted_area", "polygon": _zone_polygon}]
 
         # Pose analysis every 4th frame — catches faster movements
         persons = detector.get_persons(detections)
@@ -273,10 +307,48 @@ while True:
         cv2.putText(display, text, (8, y_base - 5),
                     cv2.FONT_HERSHEY_DUPLEX, 0.68, (255, 255, 255), 2)
 
+    # ── Draw restricted zone on frame ────────────────────────────────
+    if _zone_polygon and len(_zone_polygon) >= 3:
+        import numpy as np_cv
+        pts = np_cv.array(_zone_polygon, np_cv.int32).reshape((-1, 1, 2))
+        cv2.polylines(display, [pts], True, (0, 0, 180), 2)
+        cv2.fillPoly(display, [pts], (0, 0, 100))   # semi-transparent red fill
+        # Label the zone
+        cx = sum(p[0] for p in _zone_polygon) // len(_zone_polygon)
+        cy = sum(p[1] for p in _zone_polygon) // len(_zone_polygon)
+        cv2.putText(display, "RESTRICTED ZONE", (cx - 60, cy),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 100, 100), 2)
+
+    # Show zone drawing in progress
+    if _drawing_zone:
+        cv2.putText(display, "ZONE DRAWING MODE — Click 4 corners, Enter to confirm, Esc to cancel",
+                    (5, 460), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 255, 255), 1)
+        for pt in _zone_points:
+            cv2.circle(display, pt, 5, (0, 255, 255), -1)
+        if len(_zone_points) >= 2:
+            for i in range(len(_zone_points) - 1):
+                cv2.line(display, _zone_points[i], _zone_points[i+1], (0, 255, 255), 2)
+
     # ── Show ──────────────────────────────────────────────────────────
     cv2.imshow("CAMARD AI - Live", display)
-    if cv2.waitKey(1) & 0xFF == ord('q'):
+    key = cv2.waitKey(1) & 0xFF
+
+    if key == ord('q'):
         break
+    elif key == ord('z') or key == ord('Z'):
+        _drawing_zone = not _drawing_zone
+        _zone_points = []
+        print("Zone drawing ON — click 4 corners on the webcam window" if _drawing_zone else "Zone drawing OFF")
+    elif key == 13 and _drawing_zone and len(_zone_points) >= 3:  # Enter key
+        _zone_polygon = _zone_points.copy()
+        _zone_points  = []
+        _drawing_zone = False
+        save_zone(_zone_polygon)
+        print(f"Restricted zone saved: {_zone_polygon}")
+    elif key == 27 and _drawing_zone:  # Escape
+        _zone_points  = []
+        _drawing_zone = False
+        print("Zone drawing cancelled")
 
 cap.release()
 cv2.destroyAllWindows()
