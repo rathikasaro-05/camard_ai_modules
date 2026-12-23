@@ -128,8 +128,8 @@ summaries  = []
 poses      = []
 frame_idx  = 0
 
-# Pose runs every 6th frame (heavy — keep interval high to save memory)
-POSE_INTERVAL = 6
+# Pose runs every 4th frame — catches faster movements
+POSE_INTERVAL = 4
 
 while True:
     ret, raw = cap.read()
@@ -145,7 +145,7 @@ while True:
         detections = detector.detect(frame)
         detections = tracker.update(frame, detections)
 
-        # Pose analysis every 6th frame (lighter on memory)
+        # Pose analysis every 4th frame — catches faster movements
         persons = detector.get_persons(detections)
         if frame_idx % POSE_INTERVAL == 0 and persons:
             poses = pose.analyze(frame, persons)
