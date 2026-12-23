@@ -174,60 +174,52 @@ class PoseAnalyzer:
 
     def _check_fallen(self, lm, spine_angle: float) -> bool:
         """
-        A person is fallen when:
-        - Spine angle > 50° AND shoulders/hips horizontal, OR
-        - Ankles are ABOVE hips in the frame (person is upside-down / on ground)
-        Visibility check is relaxed to 0.25.
+        A person is fallen when ANY of these are true:
+        1. Spine angle > 55° (body strongly tilted from vertical)
+        2. Ankles are at roughly same height as hips (person horizontal on ground)
+        3. Head (nose) is below hips (person lying down)
+        No strict shoulder-spread or visibility gate -- those blocked real falls.
         """
-        if spine_angle < 50:
-            # Fallback: check if ankles are above hips (person on ground)
-            try:
-                lh_y  = lm[_LM.LEFT_HIP].y
-                rh_y  = lm[_LM.RIGHT_HIP].y
-                la_y  = lm[_LM.LEFT_ANKLE].y
-                ra_y  = lm[_LM.RIGHT_ANKLE].y
-                hip_y_avg   = (lh_y + rh_y) / 2
-                ankle_y_avg = (la_y + ra_y) / 2
-                # Normally ankles are BELOW hips (higher y value)
-                # If ankles y < hips y the person is horizontal/fallen
-                if ankle_y_avg < hip_y_avg - 0.1:
-                    return True
-            except Exception:
-                pass
-            return False
+        # Check 1: spine strongly tilted
+        if spine_angle > 55:
+            return True
 
-        ls = lm[_LM.LEFT_SHOULDER]
-        rs = lm[_LM.RIGHT_SHOULDER]
-        lh = lm[_LM.LEFT_HIP]
-        rh = lm[_LM.RIGHT_HIP]
+        try:
+            lh_y = lm[_LM.LEFT_HIP].y
+            rh_y = lm[_LM.RIGHT_HIP].y
+            hip_y_avg = (lh_y + rh_y) / 2
 
-        shoulder_y = (ls.y + rs.y) / 2
-        hip_y      = (lh.y + rh.y) / 2
+            # Check 2: ankles at same height or above hips
+            la_y = lm[_LM.LEFT_ANKLE].y
+            ra_y = lm[_LM.RIGHT_ANKLE].y
+            ankle_y_avg = (la_y + ra_y) / 2
+            if ankle_y_avg < hip_y_avg + 0.05:   # ankles barely below or above hips
+                return True
 
-        if abs(shoulder_y - hip_y) >= 0.25:
-            return False
+            # Check 3: nose below hips (head lower than waist = lying down)
+            nose_y = lm[_LM.NOSE].y
+            if nose_y > hip_y_avg + 0.1:
+                return True
 
-        shoulder_spread = abs(ls.x - rs.x)
-        if shoulder_spread < 0.08:
-            return False
+        except Exception:
+            pass
 
-        for lmark in [ls, rs]:
-            if lmark.visibility < 0.25:
-                return False
-
-        return True
+        return False
 
     def _check_fighting_pose(self, lm, wrist_speed: float) -> bool:
         """
-        Fighting: AT LEAST ONE wrist above its shoulder AND fast movement.
-        One wrist raised + speed > 15 is enough — real fighting rarely has
-        both arms up symmetrically.
+        Fighting: BOTH wrists raised above their shoulders AND fast sustained
+        movement. Requiring both wrists stops a single reaching/pointing arm
+        from triggering a false fight alert.
+        Speed threshold raised to 20 to avoid weapon-holding triggering this.
         """
         ls_y = lm[_LM.LEFT_SHOULDER].y
         rs_y = lm[_LM.RIGHT_SHOULDER].y
         lw_y = lm[_LM.LEFT_WRIST].y
         rw_y = lm[_LM.RIGHT_WRIST].y
         # y increases downward — wrist above shoulder means lower y value
-        one_raised = (lw_y < ls_y - 0.05) or (rw_y < rs_y - 0.05)
-        fast       = wrist_speed > 15   # lowered from 25
-        return one_raised and fast
+        left_raised  = lw_y < ls_y - 0.05
+        right_raised = rw_y < rs_y - 0.05
+        both_raised  = left_raised and right_raised
+        fast         = wrist_speed > 20
+        return both_raised and fast

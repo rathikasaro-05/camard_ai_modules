@@ -74,12 +74,21 @@ print("Loading AI models (first run ~30s)...")
 # yolo11m = medium model — far more accurate than nano for people + weapons
 detector   = ThreatDetector(model_path="camard_best.pt", confidence=0.30)
 tracker    = ObjectTracker()
-# Pose runs every 6th frame to stay light on memory
+# Pose runs every 4th frame to stay light on memory
 pose       = PoseAnalyzer()
 classifier = ThreatClassifier(camera_id="webcam", loitering_seconds=20)
 assessor   = RiskAssessor()
 summarizer = LLMSummarizer(use_llm=False)
 print("Models loaded OK.")
+
+# Load saved zone into classifier immediately at startup
+if os.path.exists(ZONE_FILE):
+    with open(ZONE_FILE) as f:
+        lines = f.readlines()
+    _zone_polygon = [tuple(map(int, l.strip().split(','))) for l in lines if l.strip()]
+    if _zone_polygon:
+        classifier.restricted_zones = [{"name": "restricted_area", "polygon": _zone_polygon}]
+        print(f"Loaded restricted zone: {len(_zone_polygon)} points")
 
 # Patch classifier to filter desk-object theft
 _orig_classify = classifier.classify
@@ -109,10 +118,6 @@ cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
 print("Webcam open! Press Q in the window to quit.\n")
 
 # ── Restricted zone setup ─────────────────────────────────────────────
-# Press Z in the webcam window to enter zone-drawing mode
-# Click 4 corners to define the restricted area, then press Enter to confirm
-# The zone is saved and used for unauthorized access detection
-
 ZONE_FILE = os.path.join(BASE_DIR, "restricted_zone.txt")
 _zone_points  = []   # points being drawn
 _zone_polygon = []   # confirmed polygon [(x,y), ...]
@@ -175,7 +180,7 @@ while True:
         detections = detector.detect(frame)
         detections = tracker.update(frame, detections)
 
-        # Update restricted zone in classifier
+        # Update restricted zone in classifier whenever it changes
         if _zone_polygon:
             classifier.restricted_zones = [{"name": "restricted_area", "polygon": _zone_polygon}]
 
@@ -344,7 +349,8 @@ while True:
         _zone_points  = []
         _drawing_zone = False
         save_zone(_zone_polygon)
-        print(f"Restricted zone saved: {_zone_polygon}")
+        classifier.restricted_zones = [{"name": "restricted_area", "polygon": _zone_polygon}]
+        print(f"Restricted zone saved and activated: {_zone_polygon}")
     elif key == 27 and _drawing_zone:  # Escape
         _zone_points  = []
         _drawing_zone = False
