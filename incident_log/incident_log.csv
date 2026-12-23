@@ -1,0 +1,51 @@
+timestamp,camera_id,incident_type,severity,risk_score,confidence,person_track_id,weapon_detected,details,screenshot_file
+2026-12-23 20:28:32,webcam,theft,High,0.735,0.7,1,,{'missing_objects': ['cell phone']},20261223_202832_theft.jpg
+2026-12-23 20:28:41,webcam,theft,High,0.735,0.7,11,,{'missing_objects': ['laptop']},20261223_202841_theft.jpg
+2026-12-23 20:28:45,webcam,loitering,Low,0.24,0.33,6,,{'dwell_seconds': 20.1},20261223_202845_loitering.jpg
+2026-12-23 20:28:50,webcam,theft,High,0.735,0.7,6,,{'missing_objects': ['toothbrush']},20261223_202850_theft.jpg
+2026-12-23 20:29:05,webcam,loitering,Low,0.24,0.33,6,,{'dwell_seconds': 20.1},20261223_202905_loitering.jpg
+2026-12-23 20:29:34,webcam,loitering,Low,0.24,0.33,28,,{'dwell_seconds': 20.0},20261223_202934_loitering.jpg
+2026-12-23 20:35:04,webcam,weapon_presence,Critical,0.776,0.25,unknown,scissors,"{'weapon_class': 'scissors', 'bbox': [220.30654907226562, 87.3214111328125, 301.3307800292969, 471.59539794921875]}",20261223_203504_weapon_presence.jpg
+2026-12-23 20:35:04,webcam,theft,High,0.735,0.7,15,,{'missing_objects': ['scissors']},20261223_203504_theft.jpg
+2026-12-23 20:35:38,webcam,loitering,Low,0.247,0.36,51,,{'dwell_seconds': 21.4},20261223_203538_loitering.jpg
+2026-12-23 20:36:29,webcam,loitering,Low,0.242,0.34,92,,{'dwell_seconds': 20.3},20261223_203629_loitering.jpg
+2026-12-23 20:55:25,webcam,loitering,Low,0.243,0.34,5,,{'dwell_seconds': 20.5},20261223_205525_loitering.jpg
+2026-12-23 20:55:26,webcam,theft,High,0.735,0.7,26,,{'missing_objects': ['suitcase']},20261223_205526_theft.jpg
+2026-12-23 20:55:35,webcam,loitering,Low,0.24,0.33,17,,{'dwell_seconds': 20.1},20261223_205535_loitering.jpg
+2026-12-23 20:55:39,webcam,theft,High,0.735,0.7,17,,{'missing_objects': ['tie']},20261223_205539_theft.jpg
+2026-12-23 20:55:43,webcam,weapon_presence,Critical,0.801,0.34,unknown,knife,"{'weapon_class': 'knife', 'bbox': [166.05963134765625, 191.23980712890625, 354.47711181640625, 422.5992431640625]}",20261223_205543_weapon_presence.jpg
+2026-12-23 20:55:56,webcam,loitering,Low,0.245,0.35,17,,{'dwell_seconds': 21.1},20261223_205556_loitering.jpg
+2026-12-23 20:55:58,webcam,theft,High,0.735,0.7,1,,{'missing_objects': ['tie']},20261223_205558_theft.jpg
+2026-12-23 20:56:17,webcam,loitering,Low,0.241,0.34,17,,{'dwell_seconds': 20.2},20261223_205617_loitering.jpg
+2026-12-23 20:56:41,webcam,loitering,Low,0.261,0.4,17,,{'dwell_seconds': 24.2},20261223_205641_loitering.jpg
+2026-12-23 20:56:54,webcam,theft,High,0.735,0.7,155,,{'missing_objects': ['train']},20261223_205654_theft.jpg
+2026-12-23 20:57:03,webcam,loitering,Low,0.241,0.34,118,,{'dwell_seconds': 20.1},20261223_205703_loitering.jpg
+2026-12-23 20:57:04,webcam,theft,High,0.735,0.7,157,,{'missing_objects': ['train']},20261223_205704_theft.jpg
+2026-12-23 21:13:49,webcam,loitering,Low,0.266,0.42,2,,{'dwell_seconds': 25.2},20261223_211349_loitering.jpg
+2026-12-23 21:14:05,webcam,loitering,Low,0.245,0.35,41,,{'dwell_seconds': 21.0},20261223_211405_loitering.jpg
+2026-12-23 21:14:19,webcam,loitering,Low,0.279,0.46,18,,{'dwell_seconds': 27.8},20261223_211419_loitering.jpg
+2026-12-23 21:14:47,webcam,weapon_presence,Critical,0.863,0.54,unknown,scissors,"{'weapon_class': 'scissors', 'bbox': [135.79168701171875, 318.43121337890625, 258.92633056640625, 479.61053466796875]}",20261223_211447_weapon_presence.jpg
+2026-12-23 21:14:53,webcam,theft,High,0.735,0.7,94,,{'missing_objects': ['baseball bat']},20261223_211453_theft.jpg
+2026-12-23 21:14:58,webcam,weapon_presence,Critical,0.835,0.45,unknown,baseball bat,"{'weapon_class': 'baseball bat', 'bbox': [289.5556640625, 128.54202270507812, 328.5396728515625, 152.26803588867188]}",20261223_211458_weapon_presence.jpg
+2026-12-23 21:15:04,webcam,theft,High,0.735,0.7,94,,{'missing_objects': ['baseball bat']},20261223_211504_theft.jpg
+2026-12-23 21:15:06,webcam,fighting,High,0.694,0.56,93,,{'wrist_speed': 33.7},20261223_211506_fighting.jpg
+2026-12-23 21:15:17,webcam,falling,Medium,0.551,0.67,103,,{'spine_angle': 60.2},20261223_211517_falling.jpg
+2026-12-23 21:15:20,webcam,fighting,High,0.673,0.49,103,,{'wrist_speed': 29.6},20261223_211520_fighting.jpg
+2026-12-23 21:15:24,webcam,loitering,Low,0.309,0.56,93,,{'dwell_seconds': 33.7},20261223_211524_loitering.jpg
+2026-12-23 21:26:03,webcam,loitering,Low,0.243,0.34,43,,{'dwell_seconds': 20.6},20261223_212603_loitering.jpg
+2026-12-23 21:26:23,webcam,loitering,Low,0.281,0.47,53,,{'dwell_seconds': 28.2},20261223_212623_loitering.jpg
+2026-12-23 21:26:31,webcam,theft,High,0.735,0.7,46,,{'missing_objects': ['cat']},20261223_212631_theft.jpg
+2026-12-23 21:26:43,webcam,weapon_presence,Critical,0.932,0.77,unknown,knife,"{'weapon_class': 'knife', 'bbox': [397.57293701171875, 164.32568359375, 532.65234375, 337.0407409667969]}",20261223_212643_weapon_presence.jpg
+2026-12-23 21:26:43,webcam,theft,High,0.735,0.7,82,,"{'missing_objects': ['knife', 'book']}",20261223_212643_theft.jpg
+2026-12-23 21:27:07,webcam,loitering,Low,0.359,0.73,72,,{'dwell_seconds': 43.7},20261223_212707_loitering.jpg
+2026-12-23 21:27:30,webcam,loitering,Low,0.253,0.38,72,,{'dwell_seconds': 22.5},20261223_212730_loitering.jpg
+2026-12-23 23:47:18,webcam,loitering,Low,0.247,0.36,11,,{'dwell_seconds': 21.5},20261223_234718_loitering.jpg
+2026-12-23 23:48:02,webcam,weapon_presence,Critical,0.873,0.58,unknown,knife,"{'weapon_class': 'knife', 'bbox': [238.39306640625, 50.62041091918945, 300.42132568359375, 160.41282653808594]}",20261223_234802_weapon_presence.jpg
+2026-12-23 23:48:20,webcam,loitering,Low,0.242,0.34,56,,{'dwell_seconds': 20.5},20261223_234820_loitering.jpg
+2026-12-23 23:48:30,webcam,theft,High,0.735,0.7,71,,"{'missing_objects': ['suitcase', 'skateboard']}",20261223_234830_theft.jpg
+2026-12-23 23:48:50,webcam,loitering,Low,0.273,0.44,79,,{'dwell_seconds': 26.6},20261223_234850_loitering.jpg
+2026-12-23 23:54:10,webcam,fighting,High,0.727,0.67,1,,{'wrist_speed': 40.4},20261223_235410_fighting.jpg
+2026-12-23 23:54:24,webcam,loitering,Low,0.241,0.34,1,,{'dwell_seconds': 20.1},20261223_235424_loitering.jpg
+2026-12-23 23:54:40,webcam,fighting,Medium,0.454,0.35,1,,{'wrist_speed': 20.9},20261223_235440_fighting.jpg
+2026-12-23 23:54:44,webcam,loitering,Low,0.241,0.34,1,,{'dwell_seconds': 20.2},20261223_235444_loitering.jpg
+2026-12-23 23:55:04,webcam,loitering,Low,0.24,0.33,1,,{'dwell_seconds': 20.1},20261223_235504_loitering.jpg
