@@ -60,7 +60,13 @@ IGNORE_THEFT_OBJECTS = {
     "cell phone", "laptop", "keyboard", "mouse", "book",
     "cup", "bottle", "toothbrush", "remote", "clock",
     "tv", "monitor", "chair", "potted plant", "couch",
-    "dining table", "refrigerator", "microwave", "sink"
+    "dining table", "refrigerator", "microwave", "sink",
+    # extra misclassified background objects seen in log:
+    "tie", "train", "suitcase", "umbrella", "handbag",
+    "backpack", "bench", "vase", "scissors", "wine glass",
+    "fork", "spoon", "bowl", "banana", "apple", "sandwich",
+    "orange", "carrot", "pizza", "donut", "cake", "bed",
+    "toilet", "laptop", "tv", "oven", "toaster", "hair drier"
 }
 
 # ── Load models ───────────────────────────────────────────────────────
