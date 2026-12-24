@@ -210,8 +210,21 @@ class ThreatClassifier:
                 continue
             for det in persons:
                 tid = det.track_id
-                cx, cy = self._bbox_center(det.bbox)
-                if self._point_in_polygon(cx, cy, polygon):
+                x1, y1, x2, y2 = det.bbox
+
+                # Check 5 points: center, bottom-center (feet), top-center (head),
+                # and left/right mid -- any one inside zone = person is in zone
+                check_points = [
+                    ((x1 + x2) / 2, (y1 + y2) / 2),   # center
+                    ((x1 + x2) / 2, y2),                # feet (bottom-center)
+                    ((x1 + x2) / 2, y1),                # head (top-center)
+                    (x1, (y1 + y2) / 2),                # left-mid
+                    (x2, (y1 + y2) / 2),                # right-mid
+                ]
+                in_zone = any(self._point_in_polygon(px, py, polygon)
+                              for px, py in check_points)
+                if in_zone:
+                    cx, cy = (x1 + x2) / 2, (y1 + y2) / 2
                     incidents.append(Incident(
                         incident_type="unauthorized_access",
                         confidence=0.9,

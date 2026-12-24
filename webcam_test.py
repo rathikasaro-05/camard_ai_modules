@@ -325,13 +325,14 @@ while True:
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 80, 80), 2)
 
     # Flash red border when unauthorized access is active
-    unauth_active = any(b[0].strip().startswith('[') and 'UNAUTHORIZED' in b[0].upper()
+    unauth_active = any('UNAUTHORIZED' in b[0].upper() or 'unauthorized' in b[0].lower()
                         for b in _banners)
     if unauth_active:
         thick = 8
         cv2.rectangle(display, (0, 0), (639, 479), (0, 0, 255), thick)
+        cv2.rectangle(display, (0, 29), (640, 70), (0, 0, 200), -1)
         cv2.putText(display, "!! UNAUTHORIZED ACCESS DETECTED !!",
-                    (60, 50), cv2.FONT_HERSHEY_DUPLEX, 0.75, (0, 0, 255), 2)
+                    (30, 60), cv2.FONT_HERSHEY_DUPLEX, 0.8, (255, 255, 255), 2)
 
     # Show zone drawing in progress
     if _drawing_zone:
