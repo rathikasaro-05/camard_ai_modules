@@ -13,11 +13,18 @@ Screenshot every 10 seconds per incident type.
 Incident log: incident_log/incident_log.csv
 Press Q to quit.
 """
-import sys, os, csv, time
+import sys, os, csv, time, threading
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import cv2
-import winsound   # Windows built-in, no install needed
+
+def _beep(freq, duration):
+    """Play a beep in a background thread (non-blocking)."""
+    try:
+        import winsound
+        winsound.Beep(freq, duration)
+    except Exception:
+        pass   # silent on non-Windows
 from ai_modules.detector import ThreatDetector
 from ai_modules.tracker import ObjectTracker
 from ai_modules.pose_analyzer import PoseAnalyzer
@@ -275,9 +282,9 @@ while True:
         if severity in ("Critical", "High"):
             try:
                 if severity == "Critical":
-                    winsound.Beep(1200, 400)   # high pitch, 400ms
+                    threading.Thread(target=_beep, args=(1200, 400), daemon=True).start()
                 else:
-                    winsound.Beep(900, 250)    # medium pitch, 250ms
+                    threading.Thread(target=_beep, args=(900, 250), daemon=True).start()
             except Exception:
                 pass   # silent fail on non-Windows
 

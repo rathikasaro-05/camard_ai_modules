@@ -219,13 +219,17 @@ class PoseAnalyzer:
 
         Bbox check (4) is the most reliable for a webcam -- a standing person
         always has a taller-than-wide box; a fallen person has a wider box.
+        ONLY use bbox check when box is also large (>100px tall) -- small/close
+        crops can be wide without the person being fallen.
         """
-        # Check 4: bbox wider than tall (most reliable)
+        # Check 4: bbox wider than tall AND large enough to be a real body
         if bbox is not None:
             x1, y1, x2, y2 = bbox
             box_w = x2 - x1
             box_h = y2 - y1
-            if box_h > 0 and (box_w / box_h) > 1.3:   # clearly landscape shape
+            # Only fire if box is clearly landscape AND at least 100px tall
+            # (avoids close-up face crops triggering this)
+            if box_h > 100 and (box_w / box_h) > 1.6:
                 return True
 
         # Check 1: spine strongly tilted
@@ -237,7 +241,7 @@ class PoseAnalyzer:
             rh_y = lm[_LM.RIGHT_HIP].y
             hip_y_avg = (lh_y + rh_y) / 2
 
-            # Check 2: ankles at same height or above hips
+            # Check 2: ankles near same height as hips (body horizontal)
             la_y = lm[_LM.LEFT_ANKLE].y
             ra_y = lm[_LM.RIGHT_ANKLE].y
             ankle_y_avg = (la_y + ra_y) / 2
