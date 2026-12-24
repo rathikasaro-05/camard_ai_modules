@@ -11,3 +11,8 @@ build/
 *.log
 venv/
 .venv/
+
+# Screenshots and incident logs stay local only
+screenshots/
+incident_log/
+restricted_zone.txt
