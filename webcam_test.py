@@ -79,7 +79,7 @@ tracker    = ObjectTracker()
 pose       = PoseAnalyzer()
 classifier = ThreatClassifier(camera_id="webcam", loitering_seconds=20)
 assessor   = RiskAssessor()
-summarizer = LLMSummarizer(use_llm=False)
+summarizer = LLMSummarizer(use_llm=None)
 print("Models loaded OK.")
 
 # Load saved zone into classifier immediately at startup

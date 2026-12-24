@@ -4,7 +4,8 @@ LLM-based incident summarization module for CAMARD AI.
 Converts structured incident + risk data into plain-English summaries.
 
 Supports:
-  - OpenAI API (GPT-4o-mini by default) when OPENAI_API_KEY is set.
+  - Groq API (Qwen 27B, free tier) when GROQ_API_KEY is set.
+  - OpenAI API (GPT-4o-mini) when OPENAI_API_KEY is set (fallback).
   - Rule-based fallback when no API key is available (zero cost, zero latency).
 """
 
@@ -35,29 +36,46 @@ class LLMSummarizer:
     """
 
     def __init__(self,
-                 model: str = "gpt-4o-mini",
+                 model: str = "qwen/qwen3.8-27b",
                  use_llm: Optional[bool] = None):
         """
         Args:
-            model: OpenAI model name.
-            use_llm: Force True/False. Auto-detects from OPENAI_API_KEY when None.
+            model: Groq model name (default: qwen/qwen3.8-27b).
+            use_llm: Force True/False. Auto-detects from GROQ_API_KEY when None.
         """
         self.model = model
-        api_key = os.getenv("OPENAI_API_KEY", "")
+        self._client = None
+        self._backend = None
+
+        groq_key  = os.getenv("GROQ_API_KEY", "")
+        openai_key = os.getenv("OPENAI_API_KEY", "")
+
         if use_llm is None:
-            self._use_llm = bool(api_key)
+            self._use_llm = bool(groq_key or openai_key)
         else:
             self._use_llm = use_llm
 
         if self._use_llm:
-            try:
-                from openai import OpenAI
-                self._client = OpenAI(api_key=api_key)
-            except Exception:
+            if groq_key:
+                try:
+                    from groq import Groq
+                    self._client = Groq(api_key=groq_key)
+                    self._backend = "groq"
+                    print("[LLMSummarizer] Using Groq (free) — model:", self.model)
+                except Exception:
+                    pass
+            if self._client is None and openai_key:
+                try:
+                    from openai import OpenAI
+                    self._client = OpenAI(api_key=openai_key)
+                    self._backend = "openai"
+                    self.model = "gpt-4o-mini"
+                    print("[LLMSummarizer] Using OpenAI — model:", self.model)
+                except Exception:
+                    pass
+            if self._client is None:
                 self._use_llm = False
-                self._client = None
-        else:
-            self._client = None
+                print("[LLMSummarizer] No LLM client available, using rule-based.")
 
     def summarize(self, risk_result: RiskResult) -> str:
         """
