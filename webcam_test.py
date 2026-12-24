@@ -23,6 +23,7 @@ from ai_modules.pose_analyzer import PoseAnalyzer
 from ai_modules.threat_classifier import ThreatClassifier
 from ai_modules.risk_assessor import RiskAssessor
 from ai_modules.llm_summarizer import LLMSummarizer
+from ai_modules.backend_bridge import BackendBridge
 
 # ── Folders ───────────────────────────────────────────────────────────
 BASE_DIR       = os.path.dirname(os.path.abspath(__file__))
@@ -80,6 +81,8 @@ pose       = PoseAnalyzer()
 classifier = ThreatClassifier(camera_id="webcam", loitering_seconds=20)
 assessor   = RiskAssessor()
 summarizer = LLMSummarizer(use_llm=None)
+bridge     = BackendBridge(backend_url="http://localhost:8080")
+print("Backend bridge ready (syncs to Spring Boot when running).")
 print("Models loaded OK.")
 
 # Load saved zone into classifier immediately at startup
@@ -303,6 +306,8 @@ while True:
                 "details":         str(inc.details),
                 "screenshot_file": fname,
             })
+            # Send to Spring Boot backend (non-blocking)
+            bridge.send(rr, s['summary'], camera_id="webcam", screenshot_path=spath)
 
     # ── Draw alert banners at bottom ──────────────────────────────────
     _banners[:] = [b for b in _banners if b[2] > now]
