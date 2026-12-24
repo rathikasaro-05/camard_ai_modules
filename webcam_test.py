@@ -19,17 +19,24 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cv2
 
 def _beep(freq, duration):
-    """Play a beep through speakers using PowerShell (works on all Windows)."""
+    """Play a beep using a generated WAV file through Windows Media Player."""
     try:
-        import subprocess
+        import struct, wave, os, tempfile, subprocess
         ms = int(duration)
         hz = int(freq)
-        subprocess.Popen(
-            ['powershell', '-c',
-             f'[console]::beep({hz},{ms})'],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL
-        )
+        sample_rate = 44100
+        num_samples = int(sample_rate * ms / 1000)
+        import math
+        samples = [int(32767 * math.sin(2 * math.pi * hz * i / sample_rate))
+                   for i in range(num_samples)]
+        tmp = os.path.join(tempfile.gettempdir(), f'camard_beep_{hz}.wav')
+        with wave.open(tmp, 'w') as wf:
+            wf.setnchannels(1)
+            wf.setsampwidth(2)
+            wf.setframerate(sample_rate)
+            wf.writeframes(struct.pack(f'<{num_samples}h', *samples))
+        import winsound
+        winsound.PlaySound(tmp, winsound.SND_FILENAME | winsound.SND_ASYNC)
     except Exception:
         pass
 from ai_modules.detector import ThreatDetector
