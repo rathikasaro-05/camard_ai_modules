@@ -49,3 +49,85 @@ timestamp,camera_id,incident_type,severity,risk_score,confidence,person_track_id
 2026-12-23 23:54:40,webcam,fighting,Medium,0.454,0.35,1,,{'wrist_speed': 20.9},20261223_235440_fighting.jpg
 2026-12-23 23:54:44,webcam,loitering,Low,0.241,0.34,1,,{'dwell_seconds': 20.2},20261223_235444_loitering.jpg
 2026-12-23 23:55:04,webcam,loitering,Low,0.24,0.33,1,,{'dwell_seconds': 20.1},20261223_235504_loitering.jpg
+2026-12-24 00:17:35,webcam,loitering,Low,0.243,0.34,2,,{'dwell_seconds': 20.7},20261224_001735_loitering.jpg
+2026-12-24 00:19:11,webcam,loitering,Low,0.241,0.34,1,,{'dwell_seconds': 20.2},20261224_001911_loitering.jpg
+2026-12-24 00:19:32,webcam,loitering,Low,0.242,0.34,1,,{'dwell_seconds': 20.3},20261224_001932_loitering.jpg
+2026-12-24 00:19:52,webcam,loitering,Low,0.241,0.34,1,,{'dwell_seconds': 20.2},20261224_001952_loitering.jpg
+2026-12-24 00:20:05,webcam,fighting,High,0.736,0.7,1,,{'wrist_speed': 42.2},20261224_002005_fighting.jpg
+2026-12-24 00:20:12,webcam,loitering,Low,0.242,0.34,1,,{'dwell_seconds': 20.5},20261224_002012_loitering.jpg
+2026-12-24 00:20:17,webcam,weapon_presence,Critical,0.785,0.28,unknown,scissors,"{'weapon_class': 'scissors', 'bbox': [83.55572509765625, 49.76788330078125, 199.12472534179688, 232.11050415039062]}",20261224_002017_weapon_presence.jpg
+2026-12-24 00:20:22,webcam,theft,High,0.735,0.7,1,,{'missing_objects': ['baseball bat']},20261224_002022_theft.jpg
+2026-12-24 00:20:23,webcam,unauthorized_access,Critical,0.97,0.9,13,,"{'zone': 'restricted_area', 'position': (93, 289)}",20261224_002023_unauthorized_access.jpg
+2026-12-24 00:26:28,webcam,loitering,Low,0.243,0.34,4,,{'dwell_seconds': 20.6},20261224_002628_loitering.jpg
+2026-12-24 00:26:49,webcam,loitering,Low,0.243,0.34,4,,{'dwell_seconds': 20.7},20261224_002649_loitering.jpg
+2026-12-24 00:26:53,webcam,fighting,High,0.661,0.45,4,,{'wrist_speed': 27.2},20261224_002653_fighting.jpg
+2026-12-24 00:42:14,webcam,loitering,Low,0.241,0.34,1,,{'dwell_seconds': 20.2},20261224_004214_loitering.jpg
+2026-12-24 00:42:14,webcam,unauthorized_access,Critical,0.97,0.9,1,,"{'zone': 'restricted_area', 'position': (162, 346)}",20261224_004214_unauthorized_access.jpg
+2026-12-24 00:42:34,webcam,loitering,Low,0.243,0.34,1,,{'dwell_seconds': 20.6},20261224_004234_loitering.jpg
+2026-12-24 00:42:51,webcam,unauthorized_access,Critical,0.97,0.9,1,,"{'zone': 'restricted_area', 'position': (157, 388)}",20261224_004251_unauthorized_access.jpg
+2026-12-24 00:42:54,webcam,loitering,Low,0.24,0.33,1,,{'dwell_seconds': 20.1},20261224_004254_loitering.jpg
+2026-12-24 00:43:16,webcam,fighting,Critical,0.929,0.76,8,,{'wrist_speed': 45.8},20261224_004316_fighting.jpg
+2026-12-24 00:43:17,webcam,loitering,Low,0.241,0.34,8,,{'dwell_seconds': 20.2},20261224_004317_loitering.jpg
+2026-12-24 00:43:37,webcam,loitering,Low,0.241,0.34,8,,{'dwell_seconds': 20.2},20261224_004337_loitering.jpg
+2026-12-24 00:43:50,webcam,weapon_presence,Critical,0.782,0.27,unknown,baseball bat,"{'weapon_class': 'baseball bat', 'bbox': [205.14524841308594, 60.702064514160156, 383.829345703125, 313.0940246582031]}",20261224_004350_weapon_presence.jpg
+2026-12-24 00:43:50,webcam,theft,High,0.735,0.7,8,,{'missing_objects': ['baseball bat']},20261224_004350_theft.jpg
+2026-12-24 00:43:57,webcam,loitering,Low,0.241,0.34,8,,{'dwell_seconds': 20.2},20261224_004357_loitering.jpg
+2026-12-24 00:44:00,webcam,weapon_presence,Critical,0.83,0.43,unknown,scissors,"{'weapon_class': 'scissors', 'bbox': [337.8106689453125, 147.477783203125, 483.787109375, 320.8992614746094]}",20261224_004400_weapon_presence.jpg
+2026-12-24 00:44:15,webcam,weapon_presence,Critical,0.779,0.26,unknown,scissors,"{'weapon_class': 'scissors', 'bbox': [209.68328857421875, 74.49185180664062, 535.3836059570312, 315.5133972167969]}",20261224_004415_weapon_presence.jpg
+2026-12-24 00:44:18,webcam,loitering,Low,0.241,0.34,8,,{'dwell_seconds': 20.2},20261224_004418_loitering.jpg
+2026-12-24 00:44:38,webcam,loitering,Low,0.243,0.34,8,,{'dwell_seconds': 20.6},20261224_004438_loitering.jpg
+2026-12-24 00:44:41,webcam,unauthorized_access,Critical,0.97,0.9,12,,"{'zone': 'restricted_area', 'position': (60, 330)}",20261224_004441_unauthorized_access.jpg
+2026-12-24 00:44:50,webcam,theft,High,0.735,0.7,8,,{'missing_objects': ['cat']},20261224_004450_theft.jpg
+2026-12-24 00:44:59,webcam,loitering,Low,0.242,0.34,8,,{'dwell_seconds': 20.4},20261224_004459_loitering.jpg
+2026-12-24 13:37:44,webcam,loitering,Low,0.242,0.34,1,,{'dwell_seconds': 20.5},20261224_133744_loitering.jpg
+2026-12-24 14:01:54,webcam,falling,Low,0.149,0.03,5,,{'spine_angle': 2.7},20261224_140154_falling.jpg
+2026-12-24 14:02:06,webcam,falling,Low,0.17,0.1,6,,{'spine_angle': 9.1},20261224_140206_falling.jpg
+2026-12-24 14:02:12,webcam,loitering,Low,0.242,0.34,5,,{'dwell_seconds': 20.3},20261224_140212_loitering.jpg
+2026-12-24 14:02:33,webcam,loitering,Low,0.242,0.34,5,,{'dwell_seconds': 20.5},20261224_140233_loitering.jpg
+2026-12-24 14:02:40,webcam,falling,Low,0.189,0.16,15,,{'spine_angle': 14.8},20261224_140240_falling.jpg
+2026-12-24 14:02:43,webcam,theft,High,0.735,0.7,15,,{'missing_objects': ['baseball glove']},20261224_140243_theft.jpg
+2026-12-24 14:02:57,webcam,falling,Low,0.159,0.06,15,,{'spine_angle': 5.8},20261224_140257_falling.jpg
+2026-12-24 14:02:58,webcam,loitering,Low,0.242,0.34,15,,{'dwell_seconds': 20.4},20261224_140258_loitering.jpg
+2026-12-24 14:03:08,webcam,falling,Low,0.159,0.06,5,,{'spine_angle': 5.6},20261224_140308_falling.jpg
+2026-12-24 14:11:48,webcam,loitering,Low,0.242,0.34,1,,{'dwell_seconds': 20.4},20261224_141148_loitering.jpg
+2026-12-24 14:11:50,webcam,unauthorized_access,Critical,0.97,0.9,1,,"{'zone': 'restricted_area', 'position': (149, 266)}",20261224_141150_unauthorized_access.jpg
+2026-12-24 14:12:02,webcam,falling,Low,0.215,0.25,unknown,,{'spine_angle': 22.5},20261224_141202_falling.jpg
+2026-12-24 14:12:09,webcam,loitering,Low,0.243,0.34,1,,{'dwell_seconds': 20.5},20261224_141209_loitering.jpg
+2026-12-24 14:12:18,webcam,falling,Low,0.153,0.04,unknown,,{'spine_angle': 4.0},20261224_141218_falling.jpg
+2026-12-24 14:12:39,webcam,loitering,Low,0.278,0.46,7,,{'dwell_seconds': 27.6},20261224_141239_loitering.jpg
+2026-12-24 14:12:39,webcam,unauthorized_access,Critical,0.97,0.9,7,,"{'zone': 'restricted_area', 'position': (151, 283)}",20261224_141239_unauthorized_access.jpg
+2026-12-24 14:12:59,webcam,loitering,Low,0.24,0.33,7,,{'dwell_seconds': 20.1},20261224_141259_loitering.jpg
+2026-12-24 14:13:19,webcam,falling,Low,0.169,0.1,7,,{'spine_angle': 8.7},20261224_141319_falling.jpg
+2026-12-24 14:13:19,webcam,loitering,Low,0.243,0.34,7,,{'dwell_seconds': 20.6},20261224_141319_loitering.jpg
+2026-12-24 14:13:29,webcam,falling,Low,0.144,0.01,7,,{'spine_angle': 1.3},20261224_141329_falling.jpg
+2026-12-24 14:14:23,webcam,falling,Low,0.174,0.11,3,,{'spine_angle': 10.3},20261224_141423_falling.jpg
+2026-12-24 14:14:30,webcam,fighting,High,0.693,0.56,6,,{'wrist_speed': 33.5},20261224_141430_fighting.jpg
+2026-12-24 14:14:45,webcam,loitering,Low,0.243,0.34,6,,{'dwell_seconds': 20.6},20261224_141445_loitering.jpg
+2026-12-24 14:19:56,webcam,unauthorized_access,Critical,0.97,0.9,1,,"{'zone': 'restricted_area', 'position': (302, 285)}",20261224_141956_unauthorized_access.jpg
+2026-12-24 14:19:59,webcam,falling,Low,0.157,0.06,1,,{'spine_angle': 5.0},20261224_141959_falling.jpg
+2026-12-24 14:20:07,webcam,unauthorized_access,Critical,0.97,0.9,1,,"{'zone': 'restricted_area', 'position': (324, 334)}",20261224_142007_unauthorized_access.jpg
+2026-12-24 14:20:14,webcam,loitering,Low,0.243,0.34,1,,{'dwell_seconds': 20.5},20261224_142014_loitering.jpg
+2026-12-24 14:20:19,webcam,unauthorized_access,Critical,0.97,0.9,1,,"{'zone': 'restricted_area', 'position': (317, 285)}",20261224_142019_unauthorized_access.jpg
+2026-12-24 14:20:32,webcam,unauthorized_access,Critical,0.97,0.9,1,,"{'zone': 'restricted_area', 'position': (233, 278)}",20261224_142032_unauthorized_access.jpg
+2026-12-24 14:20:34,webcam,loitering,Low,0.241,0.34,1,,{'dwell_seconds': 20.1},20261224_142034_loitering.jpg
+2026-12-24 14:20:46,webcam,unauthorized_access,Critical,0.97,0.9,23,,"{'zone': 'restricted_area', 'position': (350, 274)}",20261224_142046_unauthorized_access.jpg
+2026-12-24 14:20:48,webcam,fighting,Critical,1.0,1.0,23,,{'wrist_speed': 64.4},20261224_142048_fighting.jpg
+2026-12-24 14:20:49,webcam,loitering,Low,0.262,0.41,22,,{'dwell_seconds': 24.4},20261224_142049_loitering.jpg
+2026-12-24 14:20:56,webcam,unauthorized_access,Critical,0.97,0.9,23,,"{'zone': 'restricted_area', 'position': (251, 244)}",20261224_142056_unauthorized_access.jpg
+2026-12-24 14:21:01,webcam,loitering,Low,0.277,0.46,1,,{'dwell_seconds': 27.4},20261224_142101_loitering.jpg
+2026-12-24 14:21:10,webcam,falling,Low,0.201,0.2,unknown,,{'spine_angle': 18.2},20261224_142110_falling.jpg
+2026-12-24 14:40:16,webcam,loitering,Low,0.241,0.34,1,,{'dwell_seconds': 20.3},20261224_144016_loitering.jpg
+2026-12-24 14:40:36,webcam,loitering,Low,0.241,0.34,1,,{'dwell_seconds': 20.1},20261224_144036_loitering.jpg
+2026-12-24 14:41:06,webcam,loitering,Low,0.246,0.35,18,,{'dwell_seconds': 21.2},20261224_144106_loitering.jpg
+2026-12-24 14:41:20,webcam,unauthorized_access,Critical,0.97,0.9,18,,"{'zone': 'restricted_area', 'position': (251, 302)}",20261224_144120_unauthorized_access.jpg
+2026-12-24 14:41:26,webcam,falling,Low,0.152,0.04,26,,{'spine_angle': 3.5},20261224_144126_falling.jpg
+2026-12-24 14:41:36,webcam,falling,Low,0.161,0.07,26,,{'spine_angle': 6.4},20261224_144136_falling.jpg
+2026-12-24 14:41:37,webcam,unauthorized_access,Critical,0.97,0.9,26,,"{'zone': 'restricted_area', 'position': (212, 325)}",20261224_144137_unauthorized_access.jpg
+2026-12-24 14:41:41,webcam,loitering,Low,0.241,0.34,26,,{'dwell_seconds': 20.3},20261224_144141_loitering.jpg
+2026-12-24 14:41:50,webcam,unauthorized_access,Critical,0.97,0.9,35,,"{'zone': 'restricted_area', 'position': (209, 304)}",20261224_144150_unauthorized_access.jpg
+2026-12-24 14:42:01,webcam,loitering,Low,0.241,0.34,26,,{'dwell_seconds': 20.1},20261224_144201_loitering.jpg
+2026-12-24 14:42:03,webcam,theft,High,0.735,0.7,26,,{'missing_objects': ['dog']},20261224_144203_theft.jpg
+2026-12-24 14:42:07,webcam,unauthorized_access,Critical,0.97,0.9,26,,"{'zone': 'restricted_area', 'position': (250, 244)}",20261224_144207_unauthorized_access.jpg
+2026-12-24 14:42:17,webcam,unauthorized_access,Critical,0.97,0.9,26,,"{'zone': 'restricted_area', 'position': (278, 286)}",20261224_144217_unauthorized_access.jpg
+2026-12-24 14:42:24,webcam,loitering,Low,0.252,0.37,26,,{'dwell_seconds': 22.4},20261224_144224_loitering.jpg
+2026-12-24 14:42:30,webcam,unauthorized_access,Critical,0.97,0.9,51,,"{'zone': 'restricted_area', 'position': (298, 267)}",20261224_144230_unauthorized_access.jpg

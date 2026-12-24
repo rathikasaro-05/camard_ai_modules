@@ -1,0 +1,7 @@
+timestamp,camera_id,incident_type,severity,risk_score,confidence,person_track_id,weapon_detected,details,screenshot_file
+2026-12-24 14:52:10,CAM-01,weapon_presence,Critical,0.93,0.77,unknown,knife,knife detected,1_weapon_presence.jpg
+2026-12-24 14:52:23,CAM-01,fighting,High,0.72,0.65,3,,wrist_speed:38.2,2_fighting.jpg
+2026-12-24 14:52:35,CAM-01,falling,Medium,0.57,0.72,7,,spine_angle:62.0,3_falling.jpg
+2026-12-24 14:52:48,CAM-01,loitering,Low,0.26,0.40,2,,dwell:25.0s,4_loitering.jpg
+2026-12-24 14:53:01,CAM-01,theft,High,0.73,0.70,5,,missing:backpack,5_theft.jpg
+2026-12-24 14:53:14,CAM-01,unauthorized_access,Critical,0.97,0.90,9,,zone:restricted_area,6_unauthorized_access.jpg
