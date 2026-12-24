@@ -4,7 +4,7 @@ MediaPipe Pose landmark extraction and behaviour analysis for CAMARD AI.
 Uses the MediaPipe Tasks API (mediapipe >= 0.10 / 1.x).
 Used for fighting detection and fall detection.
 
-On first run it auto-downloads the pose_landmarker_lite.task model (~2MB).
+On first run it auto-downloads the pose_landmarker_full.task model (~30MB).
 """
 
 import math
@@ -18,20 +18,21 @@ import mediapipe as mp
 
 # ------------------------------------------------------------------ #
 # Model asset – auto-downloaded once
+# Full model is much more accurate than lite for hip/ankle landmarks
 # ------------------------------------------------------------------ #
 
 _MODEL_URL = (
     "https://storage.googleapis.com/mediapipe-models/pose_landmarker/"
-    "pose_landmarker_lite/float16/latest/pose_landmarker_lite.task"
+    "pose_landmarker_full/float16/latest/pose_landmarker_full.task"
 )
 _MODEL_PATH = os.path.join(
-    os.path.dirname(__file__), "pose_landmarker_lite.task"
+    os.path.dirname(__file__), "pose_landmarker_full.task"
 )
 
 
 def _ensure_model():
     if not os.path.exists(_MODEL_PATH):
-        print("[PoseAnalyzer] Downloading pose model (~2 MB)…")
+        print("[PoseAnalyzer] Downloading full pose model (~30 MB)…")
         urllib.request.urlretrieve(_MODEL_URL, _MODEL_PATH)
         print("[PoseAnalyzer] Model downloaded.")
 
@@ -67,8 +68,8 @@ class PoseAnalyzer:
 
     def __init__(
         self,
-        min_detection_confidence: float = 0.5,
-        min_tracking_confidence: float = 0.5,
+        min_detection_confidence: float = 0.45,
+        min_tracking_confidence: float = 0.45,
     ):
         _ensure_model()
 
@@ -86,6 +87,11 @@ class PoseAnalyzer:
         )
         self._landmarker = mp.tasks.vision.PoseLandmarker.create_from_options(options)
         self._wrist_history: dict = {}
+
+        # Temporal state for falling: track_id -> consecutive fallen frame count
+        self._fall_frames: dict = {}
+        # Minimum consecutive frames to confirm a fall (reduces false positives)
+        self._FALL_CONFIRM_FRAMES = 2
 
     def analyze(self, frame: np.ndarray, person_detections: list) -> List[PoseLandmarks]:
         """
@@ -130,7 +136,18 @@ class PoseAnalyzer:
             )
             pl.spine_angle = self._spine_angle(lm)
             pl.wrist_speed = self._wrist_speed(lm, det.track_id, crop_w, crop_h)
-            pl.is_fallen = self._check_fallen(lm, pl.spine_angle)
+
+            # Falling: check raw signal + bbox aspect ratio
+            raw_fallen = self._check_fallen(lm, pl.spine_angle, det.bbox)
+
+            # Temporal smoothing: require 2 consecutive fallen frames
+            tid_key = det.track_id if det.track_id is not None else -1
+            if raw_fallen:
+                self._fall_frames[tid_key] = self._fall_frames.get(tid_key, 0) + 1
+            else:
+                self._fall_frames[tid_key] = max(0, self._fall_frames.get(tid_key, 0) - 1)
+            pl.is_fallen = self._fall_frames.get(tid_key, 0) >= self._FALL_CONFIRM_FRAMES
+
             pl.is_fighting_pose = self._check_fighting_pose(lm, pl.wrist_speed)
             results_list.append(pl)
 
@@ -172,16 +189,27 @@ class PoseAnalyzer:
             return 0.0
         return (math.dist(lw_px, prev[0]) + math.dist(rw_px, prev[1])) / 2.0
 
-    def _check_fallen(self, lm, spine_angle: float) -> bool:
+    def _check_fallen(self, lm, spine_angle: float, bbox: List[float] = None) -> bool:
         """
         A person is fallen when ANY of these are true:
-        1. Spine angle > 55° (body strongly tilted from vertical)
-        2. Ankles are at roughly same height as hips (person horizontal on ground)
-        3. Head (nose) is below hips (person lying down)
-        No strict shoulder-spread or visibility gate -- those blocked real falls.
+        1. Spine angle > 50° (body strongly tilted)
+        2. Ankles near or above hips in frame (horizontal body)
+        3. Nose below hips (head lower than waist = lying down)
+        4. Bounding box is wider than tall (person shape = horizontal)
+
+        Bbox check (4) is the most reliable for a webcam -- a standing person
+        always has a taller-than-wide box; a fallen person has a wider box.
         """
+        # Check 4: bbox wider than tall (most reliable)
+        if bbox is not None:
+            x1, y1, x2, y2 = bbox
+            box_w = x2 - x1
+            box_h = y2 - y1
+            if box_h > 0 and (box_w / box_h) > 1.3:   # clearly landscape shape
+                return True
+
         # Check 1: spine strongly tilted
-        if spine_angle > 55:
+        if spine_angle > 50:
             return True
 
         try:
@@ -193,12 +221,12 @@ class PoseAnalyzer:
             la_y = lm[_LM.LEFT_ANKLE].y
             ra_y = lm[_LM.RIGHT_ANKLE].y
             ankle_y_avg = (la_y + ra_y) / 2
-            if ankle_y_avg < hip_y_avg + 0.05:   # ankles barely below or above hips
+            if ankle_y_avg < hip_y_avg + 0.08:
                 return True
 
-            # Check 3: nose below hips (head lower than waist = lying down)
+            # Check 3: nose below hips (lying down)
             nose_y = lm[_LM.NOSE].y
-            if nose_y > hip_y_avg + 0.1:
+            if nose_y > hip_y_avg + 0.08:
                 return True
 
         except Exception:
