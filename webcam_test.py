@@ -19,12 +19,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cv2
 
 def _beep(freq, duration):
-    """Play a beep in a background thread (non-blocking)."""
+    """Play a beep through speakers using winsound MessageBeep or fallback."""
     try:
         import winsound
-        winsound.Beep(freq, duration)
+        # MB_ICONHAND = loud system alert sound through actual speakers
+        if freq >= 1200:
+            winsound.MessageBeep(winsound.MB_ICONHAND)   # Critical -- loud error sound
+        else:
+            winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)  # High -- exclamation sound
+        import time as _t
+        _t.sleep(duration / 1000.0)
     except Exception:
-        pass   # silent on non-Windows
+        pass
 from ai_modules.detector import ThreatDetector
 from ai_modules.tracker import ObjectTracker
 from ai_modules.pose_analyzer import PoseAnalyzer
