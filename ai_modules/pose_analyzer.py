@@ -93,6 +93,11 @@ class PoseAnalyzer:
         # Minimum consecutive frames to confirm a fall (reduces false positives)
         self._FALL_CONFIRM_FRAMES = 2
 
+        # Fighting: keep last 4 wrist speeds per track to detect sustained movement
+        self._wrist_speed_history: dict = {}   # track_id -> deque of speeds
+        self._FIGHT_SPEED_WINDOW   = 4         # frames to average
+        self._FIGHT_SPEED_THRESH   = 18        # avg speed threshold
+
     def analyze(self, frame: np.ndarray, person_detections: list) -> List[PoseLandmarks]:
         """
         Run pose estimation on each person crop.
@@ -148,7 +153,7 @@ class PoseAnalyzer:
                 self._fall_frames[tid_key] = max(0, self._fall_frames.get(tid_key, 0) - 1)
             pl.is_fallen = self._fall_frames.get(tid_key, 0) >= self._FALL_CONFIRM_FRAMES
 
-            pl.is_fighting_pose = self._check_fighting_pose(lm, pl.wrist_speed)
+            pl.is_fighting_pose = self._check_fighting_pose(lm, pl.wrist_speed, det.track_id)
             results_list.append(pl)
 
         return results_list
@@ -186,8 +191,23 @@ class PoseAnalyzer:
         self._wrist_history[key] = (lw_px, rw_px)
 
         if prev is None:
+            speed = 0.0
+        else:
+            speed = (math.dist(lw_px, prev[0]) + math.dist(rw_px, prev[1])) / 2.0
+
+        # Keep rolling speed history for sustained-movement check
+        from collections import deque
+        hist = self._wrist_speed_history.setdefault(key, deque(maxlen=self._FIGHT_SPEED_WINDOW))
+        hist.append(speed)
+        return speed
+
+    def _avg_wrist_speed(self, track_id) -> float:
+        """Average wrist speed over the last N frames."""
+        key = track_id if track_id is not None else -1
+        hist = self._wrist_speed_history.get(key)
+        if not hist:
             return 0.0
-        return (math.dist(lw_px, prev[0]) + math.dist(rw_px, prev[1])) / 2.0
+        return sum(hist) / len(hist)
 
     def _check_fallen(self, lm, spine_angle: float, bbox: List[float] = None) -> bool:
         """
@@ -234,20 +254,24 @@ class PoseAnalyzer:
 
         return False
 
-    def _check_fighting_pose(self, lm, wrist_speed: float) -> bool:
+    def _check_fighting_pose(self, lm, wrist_speed: float, track_id=None) -> bool:
         """
-        Fighting: BOTH wrists raised above their shoulders AND fast sustained
-        movement. Requiring both wrists stops a single reaching/pointing arm
-        from triggering a false fight alert.
-        Speed threshold raised to 20 to avoid weapon-holding triggering this.
+        Fighting: AT LEAST ONE wrist raised above shoulder AND sustained fast
+        movement over last N frames (avg speed > threshold).
+        Using avg speed stops a single sudden jerk from firing.
+        One wrist raised is enough -- real punches use one arm at a time.
         """
         ls_y = lm[_LM.LEFT_SHOULDER].y
         rs_y = lm[_LM.RIGHT_SHOULDER].y
         lw_y = lm[_LM.LEFT_WRIST].y
         rw_y = lm[_LM.RIGHT_WRIST].y
-        # y increases downward — wrist above shoulder means lower y value
-        left_raised  = lw_y < ls_y - 0.05
-        right_raised = rw_y < rs_y - 0.05
-        both_raised  = left_raised and right_raised
-        fast         = wrist_speed > 20
-        return both_raised and fast
+        # y increases downward -- wrist above shoulder means lower y value
+        left_raised  = lw_y < ls_y - 0.04
+        right_raised = rw_y < rs_y - 0.04
+        one_raised   = left_raised or right_raised
+
+        # Use sustained average speed rather than instantaneous
+        avg_speed = self._avg_wrist_speed(track_id)
+        fast = avg_speed > self._FIGHT_SPEED_THRESH
+
+        return one_raised and fast

@@ -123,16 +123,8 @@ print("Webcam open! Press Q in the window to quit.\n")
 
 # ── Restricted zone setup ─────────────────────────────────────────────
 _zone_points  = []   # points being drawn
-_zone_polygon = []   # confirmed polygon [(x,y), ...]
 _drawing_zone = False
-
-# Load saved zone if exists
-if os.path.exists(ZONE_FILE):
-    with open(ZONE_FILE) as f:
-        lines = f.readlines()
-    _zone_polygon = [tuple(map(int, l.strip().split(','))) for l in lines if l.strip()]
-    if _zone_polygon:
-        print(f"Loaded restricted zone: {len(_zone_polygon)} points")
+# _zone_polygon already loaded and set into classifier above -- don't reset it here
 
 def save_zone(polygon):
     with open(ZONE_FILE, 'w') as f:
@@ -321,13 +313,25 @@ while True:
     if _zone_polygon and len(_zone_polygon) >= 3:
         import numpy as np_cv
         pts = np_cv.array(_zone_polygon, np_cv.int32).reshape((-1, 1, 2))
-        cv2.polylines(display, [pts], True, (0, 0, 180), 2)
-        cv2.fillPoly(display, [pts], (0, 0, 100))   # semi-transparent red fill
-        # Label the zone
+        cv2.polylines(display, [pts], True, (0, 0, 200), 3)
+        # Semi-transparent red fill
+        overlay = display.copy()
+        cv2.fillPoly(overlay, [pts], (0, 0, 160))
+        cv2.addWeighted(overlay, 0.35, display, 0.65, 0, display)
+        # Label
         cx = sum(p[0] for p in _zone_polygon) // len(_zone_polygon)
         cy = sum(p[1] for p in _zone_polygon) // len(_zone_polygon)
-        cv2.putText(display, "RESTRICTED ZONE", (cx - 60, cy),
-                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 100, 100), 2)
+        cv2.putText(display, "RESTRICTED ZONE", (cx - 70, cy),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 80, 80), 2)
+
+    # Flash red border when unauthorized access is active
+    unauth_active = any(b[0].strip().startswith('[') and 'UNAUTHORIZED' in b[0].upper()
+                        for b in _banners)
+    if unauth_active:
+        thick = 8
+        cv2.rectangle(display, (0, 0), (639, 479), (0, 0, 255), thick)
+        cv2.putText(display, "!! UNAUTHORIZED ACCESS DETECTED !!",
+                    (60, 50), cv2.FONT_HERSHEY_DUPLEX, 0.75, (0, 0, 255), 2)
 
     # Show zone drawing in progress
     if _drawing_zone:
