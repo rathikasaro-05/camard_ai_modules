@@ -17,6 +17,7 @@ import sys, os, csv, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import cv2
+import winsound   # Windows built-in, no install needed
 from ai_modules.detector import ThreatDetector
 from ai_modules.tracker import ObjectTracker
 from ai_modules.pose_analyzer import PoseAnalyzer
@@ -269,6 +270,16 @@ while True:
         color = banner_color(itype)
         label = itype.replace("_", " ").upper()
         _banners.append((f"  [{severity}]  {label}", color, now + 6))
+
+        # Beep for Critical and High incidents (Windows built-in, no install)
+        if severity in ("Critical", "High"):
+            try:
+                if severity == "Critical":
+                    winsound.Beep(1200, 400)   # high pitch, 400ms
+                else:
+                    winsound.Beep(900, 250)    # medium pitch, 250ms
+            except Exception:
+                pass   # silent fail on non-Windows
 
         # Console print
         print(f"[ALERT] {severity:<10} | {itype:<22} | {s['summary'][:85]}")
