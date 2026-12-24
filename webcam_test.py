@@ -19,16 +19,17 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cv2
 
 def _beep(freq, duration):
-    """Play a beep through speakers using winsound MessageBeep or fallback."""
+    """Play a beep through speakers using PowerShell (works on all Windows)."""
     try:
-        import winsound
-        # MB_ICONHAND = loud system alert sound through actual speakers
-        if freq >= 1200:
-            winsound.MessageBeep(winsound.MB_ICONHAND)   # Critical -- loud error sound
-        else:
-            winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)  # High -- exclamation sound
-        import time as _t
-        _t.sleep(duration / 1000.0)
+        import subprocess
+        ms = int(duration)
+        hz = int(freq)
+        subprocess.Popen(
+            ['powershell', '-c',
+             f'[console]::beep({hz},{ms})'],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL
+        )
     except Exception:
         pass
 from ai_modules.detector import ThreatDetector
