@@ -85,14 +85,11 @@ bridge     = BackendBridge(backend_url="http://localhost:8080")
 print("Backend bridge ready (syncs to Spring Boot when running).")
 print("Models loaded OK.")
 
-# Load saved zone into classifier immediately at startup
+# Zone starts EMPTY every session -- user must draw it fresh (press Z)
+_zone_polygon = []
+# Delete any saved zone file so old zone never auto-loads
 if os.path.exists(ZONE_FILE):
-    with open(ZONE_FILE) as f:
-        lines = f.readlines()
-    _zone_polygon = [tuple(map(int, l.strip().split(','))) for l in lines if l.strip()]
-    if _zone_polygon:
-        classifier.restricted_zones = [{"name": "restricted_area", "polygon": _zone_polygon}]
-        print(f"Loaded restricted zone: {len(_zone_polygon)} points")
+    os.remove(ZONE_FILE)
 
 # Patch classifier to filter desk-object theft
 _orig_classify = classifier.classify
@@ -119,7 +116,8 @@ if not cap.isOpened():
 
 cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
 cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-print("Webcam open! Press Q in the window to quit.\n")
+print("Webcam open! Press Q in the window to quit.")
+print("Press Z to draw a restricted zone. No zone = no unauthorized access alerts.\n")
 
 # ── Restricted zone setup ─────────────────────────────────────────────
 _zone_points  = []   # points being drawn
@@ -334,10 +332,13 @@ while True:
         cv2.putText(display, "!! UNAUTHORIZED ACCESS DETECTED !!",
                     (30, 60), cv2.FONT_HERSHEY_DUPLEX, 0.8, (255, 255, 255), 2)
 
+    # Show "press Z to draw zone" hint when no zone exists
+    if not _zone_polygon and not _drawing_zone:
+        cv2.putText(display, "Press Z to draw restricted zone",
+                    (5, 460), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 200, 255), 1)
+
     # Show zone drawing in progress
     if _drawing_zone:
-        cv2.putText(display, "ZONE DRAWING MODE — Click 4 corners, Enter to confirm, Esc to cancel",
-                    (5, 460), cv2.FONT_HERSHEY_SIMPLEX, 0.45, (0, 255, 255), 1)
         for pt in _zone_points:
             cv2.circle(display, pt, 5, (0, 255, 255), -1)
         if len(_zone_points) >= 2:
